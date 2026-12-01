@@ -94,6 +94,15 @@ app.get('/lc1/hospital/proxims', (req, res) => {
   responProxims('PF08102103', req, res)
 })
 app.use(express.static(require('node:path').join(__dirname, 'public')))
-app.listen(3001, '127.0.0.1', () => {
-  console.log('API en marxa a http://127.0.0.1:3001')
+const port = Number(process.env.PORT ?? 3001)
+const host = process.env.PORT ? '0.0.0.0' : '127.0.0.1'
+
+app.listen(port, host, (error) => {
+  if (error) {
+    console.error('No s’ha pogut arrencar l’API:', error.message)
+    process.exitCode = 1
+    return
+  }
+
+  console.log(`API en marxa al port ${port}`)
 })
