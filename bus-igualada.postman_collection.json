@@ -1,0 +1,43 @@
+{
+  "info": {
+    "name": "Bus Igualada API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Comprovar el servidor",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3001/salut"
+      }
+    },
+    {
+      "name": "Llistar les parades",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3001/parades"
+      }
+    },
+    {
+      "name": "Consultar els pròxims busos",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3001/parades/1/proxims?hora=18:20"
+      }
+    },
+    {
+      "name": "Provar una parada desconeguda",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3001/parades/999/proxims?hora=18:20"
+      }
+    },
+    {
+      "name": "Provar una hora incorrecta",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3001/parades/1/proxims?hora=abc"
+      }
+    }
+  ]
+}

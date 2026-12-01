@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quan passa el bus? · Igualada</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; color: #172a3a; }
+    header { padding: 1rem; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    p { margin: .4rem 0 0; }
+    #mapa { height: 75vh; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Quan passa el bus?</h1>
+    <p id="estat" role="status">Carregant les parades de l’LC1…</p>
+  </header>
+  <div id="mapa" aria-label="Mapa de les parades de l’LC1 a Igualada"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const estat = document.querySelector('#estat')
+    const rellotgeIgualada = new Intl.DateTimeFormat('ca-ES', {
+      timeZone: 'Europe/Madrid',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    })
+
+    async function mostraHoraris(parada, horaris) {
+      horaris.textContent = 'Carregant horaris…'
+
+      const ara = Object.fromEntries(
+        rellotgeIgualada.formatToParts(new Date())
+          .map(({ type, value }) => [type, value])
+      )
+      const params = new URLSearchParams({
+        data: `${ara.year}-${ara.month}-${ara.day}`,
+        hora: `${ara.hour}:${ara.minute}`
+      })
+
+      try {
+        const resposta = await fetch(
+          `/lc1/parades/${encodeURIComponent(parada.id)}/proxims?${params}`
+        )
+        if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`)
+
+        const { proxims } = await resposta.json()
+        horaris.textContent = proxims.length
+          ? `Passos programats · ${proxims.map((hora) => hora.slice(0, 5)).join(' · ')}`
+          : 'No hi ha més passos programats avui.'
+      } catch {
+        horaris.textContent = 'No s’han pogut carregar els horaris.'
+      }
+    }
+
+    async function mostraParades() {
+      const mapa = L.map('mapa').setView([41.58, 1.62], 14)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(mapa)
+
+      const resposta = await fetch('/lc1/parades')
+      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`)
+
+      const parades = await resposta.json()
+      const marcadors = L.featureGroup().addTo(mapa)
+
+      for (const parada of parades) {
+        const contingut = document.createElement('div')
+        const nom = document.createElement('strong')
+        const horaris = document.createElement('p')
+        nom.textContent = parada.nom
+        contingut.append(nom, horaris)
+
+        L.marker([parada.lat, parada.lon])
+          .bindPopup(contingut)
+          .on('popupopen', () => mostraHoraris(parada, horaris))
+          .addTo(marcadors)
+      }
+
+      if (parades.length) mapa.fitBounds(marcadors.getBounds(), { padding: [24, 24] })
+      estat.textContent = `LC1 · ${parades.length} parades. Toca una parada per veure els pròxims busos.`
+    }
+
+    mostraParades().catch((error) => {
+      estat.textContent = `No s’ha pogut carregar el mapa. ${error.message}`
+    })
+  </script>
+</body>
+</html>
